@@ -351,7 +351,9 @@ public class GUIArcaneTransmutationTablet extends PEContainerScreen<ContainerArc
             }
             //Otherwise have it handle the key press
             //This is where key combos and deletion is handled, and where we bypass the inventory key closing the screen
-            return textBoxFilter.keyPressed(keyCode, scanCode, modifiers);
+            //Always report it as handled, otherwise the key gets passed on to post key events (printable keys return false since they come through charTyped)
+            textBoxFilter.keyPressed(keyCode, scanCode, modifiers);
+            return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
