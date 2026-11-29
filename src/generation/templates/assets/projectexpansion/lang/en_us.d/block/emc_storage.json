@@ -24,14 +24,6 @@
 		"direction.projectexpansion.up": "Top",
 		"direction.projectexpansion.down": "Bottom",
 		"advancements.projectexpansion.emc_storage": "Saving for Later",
-		"advancements.projectexpansion.emc_storage.description": "Craft a Basic EMC Storage",
-		"projectexpansion.configuration.emcStorageCapacityBasic": "EMC Storage Capacity (Basic)",
-		"projectexpansion.configuration.emcStorageCapacityImproved": "EMC Storage Capacity (Improved)",
-		"projectexpansion.configuration.emcStorageCapacityAdvanced": "EMC Storage Capacity (Advanced)",
-		"projectexpansion.configuration.emcStorageCapacityUltimate": "EMC Storage Capacity (Ultimate)",
-		"projectexpansion.configuration.emcStorageRateBasic": "EMC Storage Output (Basic)",
-		"projectexpansion.configuration.emcStorageRateImproved": "EMC Storage Output (Improved)",
-		"projectexpansion.configuration.emcStorageRateAdvanced": "EMC Storage Output (Advanced)",
-		"projectexpansion.configuration.emcStorageRateUltimate": "EMC Storage Output (Ultimate)"
+		"advancements.projectexpansion.emc_storage.description": "Craft a Basic EMC Storage"
 	}
 }

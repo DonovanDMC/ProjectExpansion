@@ -6,8 +6,6 @@
 		"gui.projectexpansion.emc_refinery.cost": "Cost: %s EMC",
 		"gui.projectexpansion.emc_refinery.time": "%s EMC, %ss",
 		"gui.projectexpansion.refining": "Refining",
-		"emi.category.projectexpansion.refining": "Refining",
-		"config.projectexpansion.mapper.refining": "Refining Mapper",
-		"config.projectexpansion.mapper.refining.include_emc_cost": "Include EMC Cost"
+		"emi.category.projectexpansion.refining": "Refining"
 	}
 }
