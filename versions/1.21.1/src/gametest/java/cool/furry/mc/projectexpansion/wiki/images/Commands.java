@@ -153,6 +153,17 @@ public final class Commands {
         return "pex knowledge learn " + name(player) + " minecraft:stone";
     }
 
+    // a few things learned, with the advancements for having them taken away
+    @WikiImage("Management-Commands/knowledge-recheck-advancements.png")
+    @Command
+    public static String knowledgeRecheckAdvancements(ServerPlayer player) {
+        runCommand(player, "pex knowledge clear " + name(player));
+        learn(player, new ItemStack(Items.STONE), new ItemStack(Items.IRON_INGOT), new ItemStack(Items.DIAMOND));
+        runCommand(player, "advancement revoke " + name(player) + " only minecraft:story/smelt_iron");
+        runCommand(player, "advancement revoke " + name(player) + " only minecraft:story/mine_diamond");
+        return "pex knowledge recheckadvancements";
+    }
+
     @WikiImage("Management-Commands/knowledge-subcommands.png")
     @Command(suggestions = true)
     public static String knowledgeSubcommands(ServerPlayer player) {

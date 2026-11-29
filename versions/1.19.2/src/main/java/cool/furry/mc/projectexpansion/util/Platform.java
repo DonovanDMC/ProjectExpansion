@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import moze_intel.projecte.api.ProjectEAPI;
 import moze_intel.projecte.api.proxy.IEMCProxy;
 import moze_intel.projecte.emc.EMCMappingHandler;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -154,5 +155,10 @@ public class Platform {
 
     public static CompoundTag saveItemStackOptional(ItemStack stack) {
         return stack.isEmpty() ? new CompoundTag() : stack.save(new CompoundTag());
+    }
+
+    // recipe unlocks are advancements too, but without a display
+    public static boolean hasDisplay(Advancement advancement) {
+        return advancement.getDisplay() != null;
     }
 }

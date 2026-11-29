@@ -1,6 +1,7 @@
 package cool.furry.mc.projectexpansion.util;
 
 import moze_intel.projecte.api.proxy.IEMCProxy;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -48,5 +49,10 @@ public class Platform {
     // stacks hold components instead of nbt from 1.20.5
     public static boolean isSameItemSameData(ItemStack a, ItemStack b) {
         return ItemStack.isSameItemSameComponents(a, b);
+    }
+
+    // recipe unlocks are advancements too, but without a display
+    public static boolean hasDisplay(AdvancementHolder advancement) {
+        return advancement.value().display().isPresent();
     }
 }

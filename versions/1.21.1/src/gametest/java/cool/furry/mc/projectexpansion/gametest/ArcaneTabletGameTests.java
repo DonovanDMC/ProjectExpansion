@@ -7,10 +7,12 @@ import cool.furry.mc.projectexpansion.gui.container.slots.PXResultSlot;
 import cool.furry.mc.projectexpansion.util.EmcLock;
 import moze_intel.projecte.api.proxy.IEMCProxy;
 import moze_intel.projecte.network.packets.to_server.SearchUpdatePKT;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
@@ -269,6 +271,22 @@ public class ArcaneTabletGameTests {
         int diamonds = player.getInventory().countItem(Items.DIAMOND);
         check(diamonds == 3, "Shift clicking the output gave " + diamonds + " diamonds instead of 3");
         check(emc(player).signum() == 0, emc(player) + " EMC was left after buying 3 diamonds");
+        removePlayer(player);
+        helper.succeed();
+    }
+
+    // a craft taken onto the cursor never lands in an inventory slot, so it has to count as obtained when it's taken
+    @GameTest(template = EMPTY, batch = "emc")
+    public static void arcaneTabletCraftGrantsAdvancements(GameTestHelper helper) {
+        ServerPlayer player = mockPlayer(helper);
+        ContainerArcaneTransmutationTablet menu = open(player);
+        for (int slot : new int[] { 0, 1, 3, 4 }) grid(menu).get(slot).set(new ItemStack(Items.OAK_PLANKS));
+        check(result(menu).getItem().is(Items.CRAFTING_TABLE), "The grid shows " + result(menu).getItem() + " instead of a crafting table");
+        menu.clicked(result(menu).index, 0, ClickType.PICKUP, player);
+        check(menu.getCarried().is(Items.CRAFTING_TABLE), "Crafting gave " + menu.getCarried() + " instead of a crafting table");
+        AdvancementHolder advancement = player.server.getAdvancements().get(ResourceLocation.withDefaultNamespace("story/root"));
+        check(advancement != null, "minecraft:story/root doesn't exist");
+        check(player.getAdvancements().getOrStartProgress(advancement).isDone(), "Crafting a crafting table didn't grant minecraft:story/root");
         removePlayer(player);
         helper.succeed();
     }

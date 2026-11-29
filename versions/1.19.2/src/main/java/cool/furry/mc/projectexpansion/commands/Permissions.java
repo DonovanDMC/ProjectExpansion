@@ -31,6 +31,7 @@ public class Permissions {
     public static final CommandPermissionNode KNOWLEDGE_CLEAR = nodeOpCommand("knowledge.clear");
     public static final CommandPermissionNode KNOWLEDGE_LEARN = nodeOpCommand("knowledge.learn");
     public static final CommandPermissionNode KNOWLEDGE_TEST = nodeOpCommand("knowledge.test");
+    public static final CommandPermissionNode KNOWLEDGE_RECHECK_ADVANCEMENTS = nodeOpCommand("knowledge.recheck_advancements");
     public static final CommandPermissionNode KNOWLEDGE_UNLEARN = nodeOpCommand("knowledge.unlearn");
     public static final CommandPermissionNode BOOK_ADD_HAND = nodeOpCommand("book.add.hand");
     public static final CommandPermissionNode BOOK_ADD_PLAYER = nodeOpCommand("book.add.player");

@@ -230,6 +230,10 @@ public enum Lang implements ILangEntry {
         KNOWLEDGE_TEST_SUCCESS_SELF("knowledge", "test", "success_self"),
         KNOWLEDGE_TEST_FAIL("knowledge", "test", "fail"),
         KNOWLEDGE_TEST_FAIL_SELF("knowledge", "test", "fail_self"),
+        KNOWLEDGE_RECHECK_ADVANCEMENTS_SUCCESS("knowledge", "recheck_advancements", "success"),
+        KNOWLEDGE_RECHECK_ADVANCEMENTS_SUCCESS_SELF("knowledge", "recheck_advancements", "success_self"),
+        KNOWLEDGE_RECHECK_ADVANCEMENTS_FAIL("knowledge", "recheck_advancements", "fail"),
+        KNOWLEDGE_RECHECK_ADVANCEMENTS_FAIL_SELF("knowledge", "recheck_advancements", "fail_self"),
 
         // Book
         BOOK_INVALID_HAND_ITEM("book", "invalid_hand_item"),

@@ -11,6 +11,7 @@ import cool.furry.mc.projectexpansion.util.Matter;
 import cool.furry.mc.projectexpansion.util.Util;
 import moze_intel.projecte.api.ItemInfo;
 import moze_intel.projecte.api.capabilities.IKnowledgeProvider;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -19,6 +20,7 @@ import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
@@ -144,6 +146,26 @@ public class CommandGameTests {
             check(runOrFail(console, "px knowledge clear " + name) == 1, "/px knowledge clear didn't succeed");
             check(knowledge(player).getKnowledge().isEmpty(), "/px knowledge clear left " + knowledge(player).getKnowledge());
             check(runOrFail(console, "px knowledge clear " + name) == 0, "/px knowledge clear succeeded with nothing to clear");
+        } finally {
+            removePlayer(player);
+        }
+        helper.succeed();
+    }
+
+    // learning something without holding it (a knowledge book, a craft burned from the cursor) skips obtain advancements
+    @GameTest(template = EMPTY, batch = "emc")
+    public static void knowledgeRecheckAdvancementsGrantsLearned(GameTestHelper helper) {
+        ServerPlayer player = mockPlayer(helper);
+        String name = player.getScoreboardName();
+        CommandSourceStack console = console(helper);
+        try {
+            check(runOrFail(console, "px knowledge recheckadvancements " + name) == 0, "/px knowledge recheckadvancements succeeded with nothing learned");
+            knowledge(player).addKnowledge(ItemInfo.fromItem(Items.DIAMOND));
+            AdvancementHolder advancement = player.server.getAdvancements().get(ResourceLocation.withDefaultNamespace("story/mine_diamond"));
+            check(advancement != null, "minecraft:story/mine_diamond doesn't exist");
+            check(!player.getAdvancements().getOrStartProgress(advancement).isDone(), "The player already had minecraft:story/mine_diamond");
+            check(runOrFail(console, "px knowledge recheckadvancements " + name) >= 1, "/px knowledge recheckadvancements didn't complete anything");
+            check(player.getAdvancements().getOrStartProgress(advancement).isDone(), "Rechecking a learned diamond didn't grant minecraft:story/mine_diamond");
         } finally {
             removePlayer(player);
         }

@@ -62,7 +62,8 @@ public class CommandKnowledge {
                          .executes((ctx) -> CommandKnowledge.handle(ctx, ActionType.TEST))
                     )
                 )
-            );
+            )
+            .then(CommandRecheckAdvancements.getArguments());
     }
 
     private static Component getSourceName(CommandSourceStack source) {

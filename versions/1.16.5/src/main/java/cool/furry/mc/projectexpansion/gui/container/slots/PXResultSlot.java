@@ -4,6 +4,7 @@ import cool.furry.mc.projectexpansion.gui.container.ContainerArcaneTransmutation
 import cool.furry.mc.projectexpansion.gui.container.inventory.PXCraftingContainer;
 import cool.furry.mc.projectexpansion.util.Util;
 import moze_intel.projecte.api.ProjectEAPI;
+import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.inventory.CraftResultInventory;
@@ -32,6 +33,8 @@ public class PXResultSlot extends CraftingResultSlot {
     @Override
     public ItemStack onTake(PlayerEntity player, ItemStack stack) {
         learnResult(stack);
+        // taking it onto the cursor and burning it never puts it in an inventory slot, so obtain advancements would be skipped
+        if (player instanceof ServerPlayerEntity) CriteriaTriggers.INVENTORY_CHANGED.trigger((ServerPlayerEntity) player, player.inventory, stack);
         List<ItemStack> previousItems = craftSlots.getItems().stream().map(ItemStack::copy).collect(Collectors.toCollection(ArrayList::new));
         takeIngredients(player, stack);
         refillAfterTake(previousItems);
