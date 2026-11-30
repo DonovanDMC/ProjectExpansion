@@ -443,11 +443,7 @@ public final class CapabilityAlchemicalBookLocations implements IAlchemicalBookL
         if (data.hasLocation(name) && !name.equals(BACK_KEY)) {
             throw new BookError.DuplicateNameError(name);
         }
-        int lastIndex = -1;
-        try {
-            lastIndex = data.getLocations().get(data.getLocations().size() - 1).index();
-        } catch (NoSuchElementException ignore) {
-        }
+        int lastIndex = data.getLocations().stream().mapToInt(TeleportLocation::index).max().orElse(-1);
         TeleportLocation location = TeleportLocation.from(name, pos, lastIndex + 1);
         data = data.addLocation(name, location);
         markDirty(data);
@@ -645,11 +641,13 @@ public final class CapabilityAlchemicalBookLocations implements IAlchemicalBookL
     // attached to players and alchemical books, the nbt format matches what older versions saved
     public static class Storage implements ICapabilitySerializable<CompoundNBT> {
         public static final ResourceLocation NAME = Main.rl("alchemical_book_locations");
-        private final LazyOptional<Storage> holder = LazyOptional.of(() -> this);
+        private LazyOptional<Storage> holder = LazyOptional.of(() -> this);
         private AlchemicalBookLocationData data = new AlchemicalBookLocationData();
 
         @Override
         public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+            // players are invalidated then revived when changing dimension or respawning, and an invalidated holder stays empty
+            if (!holder.isPresent()) holder = LazyOptional.of(() -> this);
             return Capabilities.ALCHEMICAL_BOOK_LOCATIONS.orEmpty(cap, holder);
         }
 

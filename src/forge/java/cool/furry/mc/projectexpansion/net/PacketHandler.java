@@ -61,7 +61,11 @@ public final class PacketHandler {
 
     private static <P extends IPacket> void handle(P packet, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> packet.handle(context));
+        // forge keeps anything thrown here in the returned future, so nothing would be logged
+        context.enqueueWork(() -> packet.handle(context)).exceptionally(error -> {
+            Main.Logger.error("Failed to handle {}", packet.getClass().getSimpleName(), error);
+            return null;
+        });
         context.setPacketHandled(true);
     }
 
