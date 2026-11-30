@@ -184,9 +184,11 @@ public final class Commands {
         return "pex knowledge test " + name(player) + " minecraft:stone";
     }
 
+    // cleared first, as it's the last knowledge image and anything the others learned would show up in later menus
     @WikiImage("Management-Commands/knowledge-unlearn.png")
     @Command
     public static String knowledgeUnlearn(ServerPlayer player) {
+        runCommand(player, "pex knowledge clear " + name(player));
         learn(player, new ItemStack(Items.STONE));
         return "pex knowledge unlearn " + name(player) + " minecraft:stone";
     }
