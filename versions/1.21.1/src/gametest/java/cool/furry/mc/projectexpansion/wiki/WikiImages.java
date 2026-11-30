@@ -51,6 +51,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
@@ -155,6 +156,8 @@ public final class WikiImages {
     public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         String dir = System.getProperty(PROPERTY);
+        // muted while it runs, this only changes the listener so the volume in the options is left alone
+        if (dir != null || running) mc.getSoundManager().updateSourceVolume(SoundSource.MASTER, 0);
         // nobody's there to click past it, so the run would wait forever
         if (dir != null && !started && mc.screen instanceof LoadingErrorScreen) {
             started = true;
@@ -390,6 +393,7 @@ public final class WikiImages {
             running = false;
             WikiFreeze.stop();
             WikiKeys.release();
+            mc.getSoundManager().updateSourceVolume(SoundSource.MASTER, mc.options.getSoundSourceVolume(SoundSource.MASTER));
             String message = String.format("Saved %d wiki images to %s, %d failed", saved, root.toAbsolutePath(), failed);
             LOGGER.info(message);
             if (mc.player != null) mc.player.displayClientMessage(Component.literal(message), false);
