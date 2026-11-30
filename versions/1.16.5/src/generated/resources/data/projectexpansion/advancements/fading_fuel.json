@@ -1,0 +1,31 @@
+{
+	"parent": "projectexpansion:white_fuel",
+	"criteria": {
+		"fading_fuel": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"item": "projectexpansion:fading_fuel"
+					}
+				]
+			}
+		}
+	},
+	"display": {
+		"title": {
+			"translate": "advancements.projectexpansion.fading_fuel"
+		},
+		"description": {
+			"translate": "advancements.projectexpansion.fading_fuel.description"
+		},
+		"icon": {
+			"item": "projectexpansion:fading_fuel"
+		}
+	},
+	"requirements": [
+		[
+			"fading_fuel"
+		]
+	]
+}

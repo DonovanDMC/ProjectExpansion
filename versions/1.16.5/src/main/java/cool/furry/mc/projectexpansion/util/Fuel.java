@@ -41,13 +41,14 @@ public enum Fuel {
     LIME(null),
     YELLOW(null),
     ORANGE(null),
-    WHITE(null);
+    WHITE(null),
+    FADING(null);
 
 
     public static final List<Fuel> COMMON_ITEMS = ImmutableList.of(ALCHEMICAL, MOBIUS, AETERNALIS);
     public static final List<Fuel> UNCOMMON_ITEMS = ImmutableList.of(MAGENTA, PURPLE, VIOLET, BLUE);
     public static final List<Fuel> RARE_ITEMS = ImmutableList.of(CYAN, GREEN, LIME, YELLOW);
-    public static final List<Fuel> EPIC_ITEMS = ImmutableList.of(ORANGE, WHITE);
+    public static final List<Fuel> EPIC_ITEMS = ImmutableList.of(ORANGE, WHITE, FADING);
 
     public static final Fuel[] VALUES = values();
 

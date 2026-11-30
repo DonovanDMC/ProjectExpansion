@@ -1,0 +1,24 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"group": "projectexpansion:fuel/fading",
+	"ingredients": [
+		{
+			"item": "projecte:philosophers_stone"
+		},
+		{
+			"item": "projectexpansion:white_fuel"
+		},
+		{
+			"item": "projectexpansion:white_fuel"
+		},
+		{
+			"item": "projectexpansion:white_fuel"
+		},
+		{
+			"item": "projectexpansion:white_fuel"
+		}
+	],
+	"result": {
+		"item": "projectexpansion:fading_fuel"
+	}
+}

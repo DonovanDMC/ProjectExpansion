@@ -34,13 +34,14 @@ public enum Fuel {
     LIME(null),
     YELLOW(null),
     ORANGE(null),
-    WHITE(null);
+    WHITE(null),
+    FADING(null);
 
 
     public static final List<Fuel> COMMON_ITEMS = List.of(ALCHEMICAL, MOBIUS, AETERNALIS);
     public static final List<Fuel> UNCOMMON_ITEMS = List.of(MAGENTA, PURPLE, VIOLET, BLUE);
     public static final List<Fuel> RARE_ITEMS = List.of(CYAN, GREEN, LIME, YELLOW);
-    public static final List<Fuel> EPIC_ITEMS = List.of(ORANGE, WHITE);
+    public static final List<Fuel> EPIC_ITEMS = List.of(ORANGE, WHITE, FADING);
 
     public static final Fuel[] VALUES = values();
 

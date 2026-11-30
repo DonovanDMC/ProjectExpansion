@@ -13,7 +13,7 @@ export const MATTER = [
 export const MATTER_ITEMS = MATTER.filter(tier => !["basic", "dark", "red", "final"].includes(tier));
 // matter blocks exist for every tier that has a matter item
 export const MATTER_BLOCKS = MATTER_ITEMS;
-export const FUEL = MATTER.filter(tier => !["basic", "dark", "red", "fading", "final"].includes(tier));
+export const FUEL = MATTER.filter(tier => !["basic", "dark", "red", "final"].includes(tier));
 
 export const STAR_TYPES = ["magnum", "colossal", "gargantuan"] as const;
 export const STAR_TIERS = ["ein", "zwei", "drei", "vier", "sphere", "omega"] as const;

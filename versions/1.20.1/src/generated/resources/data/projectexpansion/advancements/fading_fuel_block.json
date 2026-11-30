@@ -1,0 +1,34 @@
+{
+	"parent": "projectexpansion:fading_fuel",
+	"criteria": {
+		"fading_fuel_block": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"projectexpansion:fading_fuel_block"
+						]
+					}
+				]
+			}
+		}
+	},
+	"display": {
+		"title": {
+			"translate": "advancements.projectexpansion.fading_fuel_block"
+		},
+		"description": {
+			"translate": "advancements.projectexpansion.fading_fuel_block.description"
+		},
+		"icon": {
+			"item": "projectexpansion:fading_fuel_block"
+		}
+	},
+	"requirements": [
+		[
+			"fading_fuel_block"
+		]
+	],
+	"sends_telemetry_event": true
+}

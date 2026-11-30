@@ -138,7 +138,8 @@ public final class Advancements {
             "lime_fuel", "lime_fuel_block",
             "yellow_fuel", "yellow_fuel_block",
             "orange_fuel", "orange_fuel_block",
-            "white_fuel", "white_fuel_block"
+            "white_fuel", "white_fuel_block",
+            "fading_fuel", "fading_fuel_block"
     })
     public static void fuelAdvancements() {}
 
