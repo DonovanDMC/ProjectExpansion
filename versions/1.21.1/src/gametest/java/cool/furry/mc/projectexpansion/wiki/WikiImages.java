@@ -12,6 +12,7 @@ import cool.furry.mc.projectexpansion.wiki.images.Advancements;
 import cool.furry.mc.projectexpansion.wiki.images.Displays;
 import cool.furry.mc.projectexpansion.wiki.images.Items;
 import cool.furry.mc.projectexpansion.wiki.images.Menus;
+import cool.furry.mc.projectexpansion.wiki.images.Navigation;
 import cool.furry.mc.projectexpansion.wiki.images.Recipes;
 import cool.furry.mc.projectexpansion.wiki.images.Scenes;
 import cool.furry.mc.projectexpansion.wiki.images.Tooltips;
@@ -119,7 +120,7 @@ import java.util.function.BooleanSupplier;
 public final class WikiImages {
     private static final Logger LOGGER = LoggerFactory.getLogger("ProjectExpansion Wiki Images");
     // the classes images are declared in
-    private static final List<Class<?>> DEFINITIONS = List.of(Recipes.class, Tooltips.class, Advancements.class, Items.class, Displays.class, cool.furry.mc.projectexpansion.wiki.images.Commands.class, Menus.class, Scenes.class);
+    private static final List<Class<?>> DEFINITIONS = List.of(Recipes.class, Tooltips.class, Advancements.class, Items.class, Displays.class, cool.furry.mc.projectexpansion.wiki.images.Commands.class, Menus.class, Scenes.class, Navigation.class);
     // set by the wikiImages run, to where the images go, and optionally which ones
     private static final String PROPERTY = "projectexpansion.wikiImages", ONLY_PROPERTY = "projectexpansion.wikiImages.only";
     private static final String WORLD = "wiki-images";
