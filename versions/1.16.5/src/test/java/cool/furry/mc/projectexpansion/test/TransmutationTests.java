@@ -166,6 +166,29 @@ public class TransmutationTests {
         }
     }
 
+    // the limits shown on the client only change when it's sent an update, which has to happen when they reset too (#192)
+    @IntegrationTest("empty")
+    public void emcLinkSyncsLimitReset(IntegrationTestHelper helper) {
+        ServerPlayerEntity player = mockPlayer(helper);
+        BlockEntityEMCLink link = link(helper, Matter.BASIC, player);
+        int limit = Matter.BASIC.getEMCLinkItemLimit();
+        // placing the link marks the chunk for saving again a couple ticks later, so that has to happen first
+        helper.runAfter(5, () -> {
+            items(helper).insertItem(1, new ItemStack(Items.COBBLESTONE), false);
+            check(link.remainingImport == limit - 1, "The link has " + link.remainingImport + " imports left instead of " + (limit - 1));
+            // marking it dirty also sends the update, so a chunk that needs saving again means one was sent
+            helper.getWorld().getChunkAt(absolute(helper, POS)).setUnsaved(false);
+        });
+        helper.runAfter(30, () -> {
+            try {
+                check(link.remainingImport == limit, "The import limit didn't reset");
+                check(helper.getWorld().getChunkAt(absolute(helper, POS)).isUnsaved(), "The link didn't send an update when its limits reset");
+            } finally {
+                removePlayer(player);
+            }
+        });
+    }
+
     @IntegrationTest("empty")
     public void emcLinkLimitsExports(IntegrationTestHelper helper) {
         ServerPlayerEntity player = mockPlayer(helper);

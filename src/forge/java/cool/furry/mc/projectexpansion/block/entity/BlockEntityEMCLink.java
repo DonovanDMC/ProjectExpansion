@@ -107,7 +107,8 @@ public class BlockEntityEMCLink extends BlockEntityNBTFilterable implements IHas
     public void tickServer(Level level, BlockPos pos, BlockState state, BlockEntityEMCLink blockEntity) {
         // due to the nature of per second this block follows, using the config value isn't really possible
         if (level.isClientSide || (level.getGameTime() % 20L) != Util.mod(hashCode(), 20)) return;
-        resetLimits();
+        // the client only shows the limits it was last sent, so it needs to see them go back up
+        if (resetLimits()) markDirty(level, pos);
         if (emc.equals(BigInteger.ZERO)) return;
         ServerPlayer player = Util.getPlayer(level, owner);
         @Nullable IKnowledgeProvider provider = Util.getKnowledgeProvider(owner);
@@ -121,11 +122,17 @@ public class BlockEntityEMCLink extends BlockEntityNBTFilterable implements IHas
         emc = BigInteger.ZERO;
     }
 
-    private void resetLimits() {
+    // returns whether any of them changed, so an idle link doesn't send an update every second
+    private boolean resetLimits() {
         Matter m = getMatter();
-        remainingEMC    = m.getEMCLinkEMCLimit();
-        remainingImport = remainingExport = m.getEMCLinkItemLimit();
-        remainingFluid  = m.getEMCLinkFluidLimit();
+        BigInteger emcLimit = m.getEMCLinkEMCLimit();
+        int itemLimit = m.getEMCLinkItemLimit();
+        int fluidLimit = m.getEMCLinkFluidLimit();
+        boolean changed = !remainingEMC.equals(emcLimit) || remainingImport != itemLimit || remainingExport != itemLimit || remainingFluid != fluidLimit;
+        remainingEMC    = emcLimit;
+        remainingImport = remainingExport = itemLimit;
+        remainingFluid  = fluidLimit;
+        return changed;
     }
 
     private void setInternalItem(ItemStack stack) {
