@@ -182,7 +182,7 @@
 	"advancements.projectexpansion.infinity_pipe_upgrade": "To Infinity",
 	"advancements.projectexpansion.infinity_pipe_upgrade.description": "Craft an infinity pipe upgrade. EMC can't move any faster.",
 	"block.projectexpansion.advanced_alchemical_chest.color_set": "The color has been set to %s.",
-	"block.projectexpansion.advanced_alchemical_chest.invalid_item": "You must be holding a %s to set the color.",
+	"block.projectexpansion.advanced_alchemical_chest.invalid_item": "You must be holding an alchemical bag to set the color.",
 	"block.projectexpansion.advanced_alchemical_chest.color": "Current Color: %s",
 	"block.projectexpansion.advanced_alchemical_chest.tooltip": "Just like the alchemical bag, but in a chest form. Shift click with a bag to set the color.",
 	"block.projectexpansion.white_advanced_alchemical_chest": "White Advanced Alchemical Chest",

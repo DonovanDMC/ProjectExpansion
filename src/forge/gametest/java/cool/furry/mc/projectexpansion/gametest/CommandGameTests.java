@@ -29,7 +29,9 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.lang.reflect.Method;
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -84,6 +86,23 @@ public class CommandGameTests {
         } finally {
             removePlayer(player);
         }
+        helper.succeed();
+    }
+
+    // the invalid number message shows what was given (#194)
+    @GameTest(template = EMPTY)
+    public static void emcCommandShowsInvalidValue(GameTestHelper helper) {
+        ServerPlayer player = mockPlayer(helper);
+        List<String> messages = new ArrayList<>();
+        CommandSourceStack source = Platform.capturing(console(helper), messages);
+        try {
+            check(source.getServer().getCommands().getDispatcher().execute("px emc add " + player.getScoreboardName() + " abc", source) == 0, "/px emc add accepted an invalid number");
+        } catch (CommandSyntaxException e) {
+            throw new GameTestAssertException("/px emc add failed: " + e.getMessage());
+        } finally {
+            removePlayer(player);
+        }
+        check(messages.size() == 1 && messages.get(0).contains("\"abc\"") && !messages.get(0).contains("%s"), "/px emc add said " + messages + " instead of what was invalid");
         helper.succeed();
     }
 

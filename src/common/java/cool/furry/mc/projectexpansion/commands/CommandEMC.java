@@ -141,7 +141,7 @@ public class CommandEMC {
             }
         } catch (NumberFormatException ignore) {}
         if(value == null) {
-            ctx.getSource().sendFailure(Lang.Commands.EMC_INVALID.translateColored(ChatFormatting.RED));
+            ctx.getSource().sendFailure(Lang.Commands.EMC_INVALID.translateColored(ChatFormatting.RED, val));
             return 0;
         }
 

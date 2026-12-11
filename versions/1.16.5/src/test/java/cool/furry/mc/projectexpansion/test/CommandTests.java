@@ -13,14 +13,22 @@ import cool.furry.mc.projectexpansion.util.Matter;
 import moze_intel.projecte.api.ItemInfo;
 import net.minecraft.command.CommandSource;
 import net.minecraft.command.Commands;
+import net.minecraft.command.ICommandSource;
 import net.minecraft.command.ISuggestionProvider;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.Items;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.vector.Vector2f;
+import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.StringTextComponent;
 
 import java.lang.reflect.Method;
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -71,6 +79,44 @@ public class CommandTests {
         } finally {
             removePlayer(player);
         }
+    }
+
+    // the invalid number message shows what was given (#194)
+    @IntegrationTest("empty")
+    public void emcCommandShowsInvalidValue(IntegrationTestHelper helper) {
+        ServerPlayerEntity player = mockPlayer(helper);
+        List<String> messages = new ArrayList<>();
+        // keeps what it's sent as text, without suppressed output so failures come through too
+        MinecraftServer server = helper.getWorld().getServer();
+        CommandSource source = new CommandSource(new ICommandSource() {
+            @Override
+            public void sendMessage(ITextComponent component, UUID sender) {
+                messages.add(component.getString());
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        }, Vector3d.ZERO, Vector2f.ZERO, server.overworld(), 4, "Server", new StringTextComponent("Server"), server, null);
+        try {
+            check(source.getServer().getCommands().getDispatcher().execute("px emc add " + player.getScoreboardName() + " abc", source) == 0, "/px emc add accepted an invalid number");
+        } catch (CommandSyntaxException e) {
+            throw new AssertionError("/px emc add failed: " + e.getMessage());
+        } finally {
+            removePlayer(player);
+        }
+        check(messages.size() == 1 && messages.get(0).contains("\"abc\"") && !messages.get(0).contains("%s"), "/px emc add said " + messages + " instead of what was invalid");
     }
 
     @IntegrationTest("empty")

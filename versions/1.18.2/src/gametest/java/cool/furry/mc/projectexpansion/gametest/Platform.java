@@ -2,6 +2,9 @@ package cool.furry.mc.projectexpansion.gametest;
 
 import com.mojang.authlib.GameProfile;
 import moze_intel.projecte.api.ProjectEAPI;
+import net.minecraft.commands.CommandSource;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -10,6 +13,8 @@ import net.minecraft.server.players.GameProfileCache;
 import net.minecraft.world.item.Item;
 
 import java.lang.reflect.Field;
+import java.util.List;
+import java.util.UUID;
 
 // what the shared GameTests need that differs between versions
 public class Platform {
@@ -58,5 +63,30 @@ public class Platform {
 
     public static boolean hasOreModifier(ServerLevel level, ResourceLocation id) {
         return hasPlacedFeature(level, id);
+    }
+
+    // a source that keeps what it's sent as text, without suppressed output so failures come through too
+    public static CommandSourceStack capturing(CommandSourceStack source, List<String> messages) {
+        return source.withSource(new CommandSource() {
+            @Override
+            public void sendMessage(Component component, UUID sender) {
+                messages.add(component.getString());
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        });
     }
 }
