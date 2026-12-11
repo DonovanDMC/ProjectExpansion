@@ -1,8 +1,9 @@
+import { writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 import { draftChangelog, editChangelog, linkCommits } from "./changelog.ts";
-import { isDevVersion, links, loadVersions, PLATFORMS, readProperties, readSecrets, type Platform, type Secrets } from "./config.ts";
+import { isDevVersion, links, loadVersions, nextVersion, onlyVersionChanged, parseProperties, PLATFORMS, readSecrets, RELEASE_VERSION, setVersion, type Platform, type Secrets } from "./config.ts";
 import { Git } from "./git.ts";
 import {
     announceDiscord,
@@ -20,6 +21,7 @@ import {
 import { addRelease, formatUpdates, type UpdatesJson } from "./updates.ts";
 
 const USAGE = `usage: scripts/publish.sh [options]
+  --version <version>   the version to publish, asked for otherwise
   --versions <list>     comma separated minecraft versions, defaults to every enabled version
   --platforms <list>    comma separated, any of ${PLATFORMS.join(", ")}, defaults to all of them
   --since <ref>         start the changelog here instead of at the last release
@@ -30,6 +32,7 @@ const USAGE = `usage: scripts/publish.sh [options]
 
 const { values } = parseArgs({
     options: {
+        "version": { type: "string" },
         "versions": { type: "string" },
         "platforms": { type: "string" },
         "since": { type: "string" },
@@ -56,13 +59,11 @@ const root = resolve(import.meta.dir, "../../..");
 const git = new Git(root);
 
 // what to publish
-const props = await readProperties(join(root, "gradle.properties"));
+const propsFile = join(root, "gradle.properties");
+const propsText = await Bun.file(propsFile).text();
+const props = parseProperties(propsText);
 const modId = props.get("mod_id") ?? fail("mod_id is missing from gradle.properties");
-const modVersion = props.get("mod_version") ?? fail("mod_version is missing from gradle.properties");
-if (isDevVersion(modVersion)) {
-    if (dryRun) console.warn(`warning: ${modVersion} is a dev version, it couldn't be published`);
-    else fail(`${modVersion} is a dev version, set mod_version in gradle.properties first`);
-}
+const currentVersion = props.get("mod_version") ?? fail("mod_version is missing from gradle.properties");
 
 const allVersions = await loadVersions(root);
 let versions = allVersions.filter(v => v.enabled);
@@ -85,6 +86,29 @@ try {
     if (!dryRun) fail((err as Error).message);
 }
 
+await git.run("fetch", "--tags", "--quiet");
+const remoteTags = await git.remoteTags();
+const localTags = await git.localTags();
+const tagged = (version: string): boolean => versions.some(v => localTags.has(`${v.minecraft}-${version}`) || remoteTags.has(`${v.minecraft}-${version}`));
+
+// a retry publishes what's already in gradle.properties, otherwise the version is asked for
+// an untagged mod_version was bumped by hand, so that's suggested over the next one
+let modVersion = currentVersion;
+if (!skipGit) {
+    const suggested = tagged(currentVersion) || isDevVersion(currentVersion) ? nextVersion(currentVersion) : currentVersion;
+    if (values.version) modVersion = values.version;
+    else if (values.yes) fail("--yes needs --version, it would otherwise ask for one");
+    else {
+        const answer = prompt(`Version to publish (currently ${currentVersion})${suggested ? ` [${suggested}]` : ""}:`)?.trim();
+        modVersion = (answer === undefined || answer === "" ? suggested : answer) ?? fail("no version given");
+    }
+}
+if (!RELEASE_VERSION.test(modVersion)) fail(`${modVersion} isn't a version like 2.0.1 or 2.0.1-beta.1`);
+if (isDevVersion(modVersion)) {
+    if (dryRun) console.warn(`warning: ${modVersion} is a dev version, it couldn't be published`);
+    else fail(`${modVersion} is a dev version`);
+}
+
 const tags = versions.map(v => `${v.minecraft}-${modVersion}`);
 console.log(`Publishing ${modVersion} for ${versions.map(v => v.minecraft).join(", ")} to ${platforms.join(", ")}${dryRun ? " (dry run)" : ""}`);
 
@@ -93,17 +117,29 @@ function problem(message: string): void {
     if (dryRun) console.warn(`warning: ${message}`);
     else fail(message);
 }
-await git.run("fetch", "--tags", "--quiet");
-const remoteTags = await git.remoteTags();
 if (skipGit) {
     for (const tag of tags) if (!remoteTags.has(tag)) problem(`--skip-git needs ${tag} to already be pushed`);
 } else {
-    if (!await git.isClean()) problem("the working tree has uncommitted changes");
+    // a mod_version bumped by hand doesn't need committing first, it goes in the release commit
+    const changed = await git.changedFiles();
+    const versionBumped = changed.length === 1 && changed[0] === "gradle.properties"
+        && onlyVersionChanged(await git.run("show", "HEAD:gradle.properties"), propsText);
+    if (changed.length !== 0 && !versionBumped) problem("the working tree has uncommitted changes other than mod_version");
     const upstream = await git.upstream();
     if (!upstream) problem(`${await git.branch()} has no upstream to push to`);
     else if ((await git.aheadBehind(upstream)).behind !== 0) problem(`${await git.branch()} is behind ${upstream}, pull first`);
-    const localTags = await git.localTags();
     for (const tag of tags) if (localTags.has(tag) || remoteTags.has(tag)) problem(`${tag} is already tagged`);
+}
+
+// the build reads the version from gradle.properties, it's put back if nothing gets committed
+let committed = false;
+if (modVersion !== currentVersion) {
+    await Bun.write(propsFile, setVersion(propsText, modVersion));
+    process.on("exit", () => {
+        if (!committed) writeFileSync(propsFile, propsText);
+    });
+    // ctrl+c otherwise skips exit handlers
+    process.on("SIGINT", () => process.exit(130));
 }
 
 // jars, the game tests have to pass for releaseJar to finish
@@ -158,8 +194,9 @@ if (!skipGit) {
         console.log(`would commit "${modVersion}", tag ${tags.join(", ")} and push`);
     } else {
         await Bun.write(updatesFile, formatUpdates(updates));
-        await git.run("add", "updates.json");
+        await git.run("add", "updates.json", "gradle.properties");
         await git.run("commit", "--quiet", "-m", modVersion);
+        committed = true;
         for (const tag of tags) await git.run("tag", "-a", tag, "-m", tag);
         await git.run("push", "--quiet");
         await git.run("push", "--quiet", "origin", ...tags);

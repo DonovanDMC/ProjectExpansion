@@ -17,16 +17,19 @@ export class Git {
         return this.run("rev-parse", "--abbrev-ref", "HEAD");
     }
 
+    // tracked changes and untracked files, relative to the root
+    async changedFiles(): Promise<Array<string>> {
+        const changed = await this.run("diff", "--name-only", "HEAD");
+        const untracked = await this.run("ls-files", "--others", "--exclude-standard");
+        return [...changed.split("\n"), ...untracked.split("\n")].filter(Boolean);
+    }
+
     async commitsSince(base: string): Promise<Array<Commit>> {
         const out = await this.run("log", "--format=%H%x09%s", `${base}..HEAD`);
         return out.split("\n").filter(Boolean).map((line) => {
             const [hash, ...subject] = line.split("\t");
             return { hash: hash!, subject: subject.join("\t") };
         });
-    }
-
-    async isClean(): Promise<boolean> {
-        return await this.run("status", "--porcelain") === "";
     }
 
     async localTags(): Promise<Set<string>> {

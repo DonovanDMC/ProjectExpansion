@@ -51,6 +51,19 @@ export const links = {
     modrinthVersion: (idOrNumber: string): string => `https://modrinth.com/mod/${PROJECT.modrinth.slug}/version/${idOrNumber}`,
 };
 
+// release commits are named after the version, so this also tells them apart in the changelog
+export const RELEASE_VERSION = /^\d+\.\d+\.\d+(?:-[\w.]+)?$/;
+
+// the patch after it, for 2.0.1 that's 2.0.2, anything with a suffix has no obvious next one
+export function nextVersion(version: string): string | null {
+    const match = /^(\d+\.\d+\.)(\d+)$/.exec(version);
+    return match ? `${match[1]}${Number(match[2]) + 1}` : null;
+}
+
+export function setVersion(properties: string, version: string): string {
+    return properties.replace(/^(\s*mod_version\s*[=:]\s*).*$/m, `$1${version}`);
+}
+
 // 2.0.0-dev.0, 2.0.0-DEV, 2.0.0.dev1 and so on
 export function isDevVersion(version: string): boolean {
     return /(?:^|[-.+_])dev(?:$|[-.+_\d])/i.test(version);
@@ -67,8 +80,10 @@ export function parseProperties(text: string): Map<string, string> {
     return props;
 }
 
-export async function readProperties(file: string): Promise<Map<string, string>> {
-    return parseProperties(await Bun.file(file).text());
+// whether the only change between the two is mod_version, a bump that can go in the release commit
+export function onlyVersionChanged(before: string, after: string): boolean {
+    const strip = (text: string): string => text.split(/\r?\n/).filter(line => !/^\s*mod_version\s*[=:]/.test(line)).join("\n").trim();
+    return before !== after && strip(before) === strip(after);
 }
 
 export function validateVersionConfig(minecraft: string, config: unknown): VersionConfig {

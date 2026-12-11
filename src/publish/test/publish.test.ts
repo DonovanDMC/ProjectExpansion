@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { draftChangelog, linkCommits, stripComments } from "../src/changelog.ts";
-import { isDevVersion, parseProperties, readSecrets, validateVersionConfig, type Version } from "../src/config.ts";
+import { isDevVersion, nextVersion, onlyVersionChanged, parseProperties, readSecrets, setVersion, validateVersionConfig, type Version } from "../src/config.ts";
 import { curseforgeMetadata, discordAnnouncement, githubReleaseBody, modrinthMetadata, splitMessage, type Release } from "../src/platforms.ts";
 import { addRelease, formatUpdates, type UpdatesJson } from "../src/updates.ts";
 
@@ -45,6 +45,21 @@ describe("config", () => {
         const props = parseProperties("# comment\nmod_id=projectexpansion\nmod_version = 2.0.0\n");
         expect(props.get("mod_id")).toBe("projectexpansion");
         expect(props.get("mod_version")).toBe("2.0.0");
+    });
+
+    test("version bumps are told apart from other changes", () => {
+        const before = "mod_id=projectexpansion\nmod_version=2.0.0\n";
+        expect(onlyVersionChanged(before, "mod_id=projectexpansion\nmod_version=2.0.1\n")).toBe(true);
+        expect(onlyVersionChanged(before.trim(), "mod_id=projectexpansion\nmod_version=2.0.1\n")).toBe(true);
+        expect(onlyVersionChanged(before, before)).toBe(false);
+        expect(onlyVersionChanged(before, "mod_id=other\nmod_version=2.0.1\n")).toBe(false);
+    });
+
+    test("versions are bumped and set", () => {
+        expect(nextVersion("2.0.1")).toBe("2.0.2");
+        expect(nextVersion("2.0.9")).toBe("2.0.10");
+        expect(nextVersion("2.0.1-beta.1")).toBeNull();
+        expect(setVersion("mod_id=projectexpansion\nmod_version = 2.0.1\nother=1\n", "2.0.2")).toBe("mod_id=projectexpansion\nmod_version = 2.0.2\nother=1\n");
     });
 
     test("dev versions are recognized", () => {

@@ -1,12 +1,10 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { links } from "./config.ts";
+import { links, RELEASE_VERSION } from "./config.ts";
 
 import type { Commit } from "./git.ts";
 
-// release commits only update updates.json, their message is the version
-const RELEASE_COMMIT = /^\d+\.\d+\.\d+(?:-[\w.]+)?$/;
 // "message (hash)" or "message (hash, hash)", with full or short hashes
 const COMMIT_LINE = /^(.*) \(((?:[\da-f]{6,40})(?:,\s?[\da-f]{6,40})*)\)$/;
 
@@ -17,7 +15,7 @@ export function draftChangelog(commits: Array<Commit>, base: string | null): str
         base ? `# Commits since ${base}:` : "# No earlier release was found, add the changes yourself.",
     ];
     for (const commit of commits) {
-        if (RELEASE_COMMIT.test(commit.subject)) continue;
+        if (RELEASE_VERSION.test(commit.subject)) continue;
         lines.push(`* ${commit.subject} (${commit.hash})`);
     }
     return `${lines.join("\n")}\n`;
