@@ -37,6 +37,7 @@ import java.math.BigInteger;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static cool.furry.mc.projectexpansion.gametest.GameTestUtil.EMPTY;
 import static cool.furry.mc.projectexpansion.gametest.GameTestUtil.blockEntity;
@@ -132,16 +133,22 @@ public class TransmutationGameTests {
         ServerPlayer player = mockPlayer(helper);
         BlockEntityEMCLink link = link(helper, Matter.BASIC, player);
         int limit = Matter.BASIC.getEMCLinkItemLimit();
+        // marking it dirty also sends the update, so a chunk that needs saving again means one was sent
+        // it's watched every tick, as the chunk being saved clears that again
+        AtomicBoolean watching = new AtomicBoolean(), sent = new AtomicBoolean();
+        helper.onEachTick(() -> {
+            if (watching.get() && helper.getLevel().getChunkAt(helper.absolutePos(POS)).isUnsaved()) sent.set(true);
+        });
         // placing the link marks the chunk for saving again a couple ticks later, so that has to happen first
         helper.runAfterDelay(5, () -> {
             items(helper).insertItem(1, new ItemStack(Items.COBBLESTONE), false);
             check(link.remainingImport == limit - 1, "The link has " + link.remainingImport + " imports left instead of " + (limit - 1));
-            // marking it dirty also sends the update, so a chunk that needs saving again means one was sent
             helper.getLevel().getChunkAt(helper.absolutePos(POS)).setUnsaved(false);
+            watching.set(true);
             helper.runAfterDelay(25, () -> {
                 removePlayer(player);
                 check(link.remainingImport == limit, "The import limit didn't reset");
-                check(helper.getLevel().getChunkAt(helper.absolutePos(POS)).isUnsaved(), "The link didn't send an update when its limits reset");
+                check(sent.get(), "The link didn't send an update when its limits reset");
                 helper.succeed();
             });
         });
