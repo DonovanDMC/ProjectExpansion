@@ -10,6 +10,7 @@ import cool.furry.mc.projectexpansion.block.entity.BlockEntityRelay;
 import cool.furry.mc.projectexpansion.gui.container.ContainerPowerFlower;
 import cool.furry.mc.projectexpansion.registries.Blocks;
 import cool.furry.mc.projectexpansion.util.Matter;
+import cool.furry.mc.projectexpansion.util.PowerFlowerCollector;
 import cool.furry.mc.projectexpansion.util.PowerFlowerMode;
 import cool.furry.mc.projectexpansion.util.pipe.PipeSide;
 import moze_intel.projecte.api.capabilities.tile.IEmcStorage;
@@ -25,6 +26,7 @@ import java.util.Objects;
 import static cool.furry.mc.projectexpansion.test.TestUtil.absolute;
 import static cool.furry.mc.projectexpansion.test.TestUtil.blockEntity;
 import static cool.furry.mc.projectexpansion.test.TestUtil.check;
+import static cool.furry.mc.projectexpansion.test.TestUtil.emc;
 import static cool.furry.mc.projectexpansion.test.TestUtil.mockPlayer;
 import static cool.furry.mc.projectexpansion.test.TestUtil.removePlayer;
 import static cool.furry.mc.projectexpansion.test.TestUtil.setBlock;
@@ -58,6 +60,19 @@ public class PowerFlowerTests {
         check(storage(helper) == null, "A flower in player mode offers its emc to other blocks");
         check(flower.extractEmc(500, IEmcStorage.EmcAction.EXECUTE) == 0, "Emc was taken from a flower in player mode");
         check(flower.emc.equals(BigInteger.valueOf(1_000)), "The flower lost emc: " + flower.emc);
+    }
+
+    // player mode's emc goes straight to the owner so it's saved with them, a world left before it syncs keeps it (#193)
+    @IntegrationTest("empty")
+    public void playerModeGivesEmcRightAway(IntegrationTestHelper helper) {
+        ServerPlayerEntity player = mockPlayer(helper);
+        try {
+            BigInteger before = emc(player);
+            check(PowerFlowerCollector.add(player, BigInteger.valueOf(100)), "The owner couldn't be given emc");
+            check(emc(player).subtract(before).longValueExact() == 100, "The owner was given " + emc(player).subtract(before) + " emc instead of 100");
+        } finally {
+            removePlayer(player);
+        }
     }
 
     @IntegrationTest("empty")

@@ -65,8 +65,7 @@ public class BlockEntityPowerFlower extends BlockEntityOwnable implements IHasMa
         switch (mode) {
             case PLAYER -> {
                 ServerPlayer player = Util.getPlayer(level, owner);
-                if (player != null) {
-                    PowerFlowerCollector.add(player, emc);
+                if (player != null && PowerFlowerCollector.add(player, emc)) {
                     emc = BigInteger.ZERO;
                 }
             }

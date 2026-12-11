@@ -9,15 +9,28 @@ import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nullable;
 import java.math.BigInteger;
-import java.util.*;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid = Main.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class PowerFlowerCollector {
-    private static final Map<UUID, BigInteger> stored = new HashMap<>();
+    // the emc is given right away so it's saved with the player, only syncing it waits so every flower doesn't send its own
+    // what's waiting is cleared when the server stops, so a singleplayer world can't sync to the next one opened (#193)
+    private static final Set<UUID> toSync = new HashSet<>();
     private static int tick = 0;
-    public static void add(ServerPlayer player, BigInteger amount) {
-        UUID uuid = player.getUUID();
-        stored.put(uuid, stored.containsKey(uuid) ? stored.get(uuid).add(amount) : amount);
+
+    public static boolean add(ServerPlayer player, BigInteger amount) {
+        @Nullable IKnowledgeProvider provider = Util.getKnowledgeProvider(player);
+        if (provider == null) return false;
+        provider.setEmc(provider.getEmc().add(amount));
+        toSync.add(player.getUUID());
+        return true;
+    }
+
+    public static void clear() {
+        toSync.clear();
+        tick = 0;
     }
 
     @SubscribeEvent
@@ -26,17 +39,13 @@ public class PowerFlowerCollector {
         tick++;
         if (tick >= 20) {
             tick = 0;
-            Set<UUID> toRemove = new HashSet<>();
-            for(Map.Entry<UUID, BigInteger> entry : stored.entrySet()) {
-                ServerPlayer player = Util.getPlayer(entry.getKey());
+            for (UUID uuid : toSync) {
+                @Nullable ServerPlayer player = Util.getPlayer(uuid);
                 if (player == null) continue;
-                @Nullable IKnowledgeProvider provider = Util.getKnowledgeProvider(entry.getKey());
-                if(provider == null) continue;
-                provider.setEmc(provider.getEmc().add(entry.getValue()));
-                provider.syncEmc(player);
-                toRemove.add(entry.getKey());
+                @Nullable IKnowledgeProvider provider = Util.getKnowledgeProvider(player);
+                if (provider != null) provider.syncEmc(player);
             }
-            toRemove.forEach(stored::remove);
+            toSync.clear();
         }
     }
 }

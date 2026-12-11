@@ -13,6 +13,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.apache.logging.log4j.LogManager;
 
@@ -44,6 +45,7 @@ public class Main {
         RecipeTypes.Serializers.register(modEventBus);
         CreativeTabs.Registry.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(this::serverTick);
+        NeoForge.EVENT_BUS.addListener(this::serverStopped);
         Config.register(modContainer);
 
         Fuel.registerAll();
@@ -57,6 +59,12 @@ public class Main {
     @SuppressWarnings("unused")
     public static PacketHandler packetHandler() {
         return INSTANCE.packetHandler;
+    }
+
+    // they're static, so in singleplayer they'd otherwise carry over into the next world opened
+    private void serverStopped(ServerStoppedEvent event) {
+        AlchemicalCollectionCollector.clear();
+        PowerFlowerCollector.clear();
     }
 
     private void serverTick(ServerTickEvent.Post event) {

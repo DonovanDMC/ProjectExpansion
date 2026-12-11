@@ -37,15 +37,32 @@ import static cool.furry.mc.projectexpansion.test.TestUtil.steps;
 
 @IntegrationTestClass("empty")
 public class ItemTests {
-    // what alchemical collection picks up is handed over in batches, which used to read the client config
+    // what alchemical collection picks up is given right away, only syncing it waits (#193)
     @IntegrationTest("empty")
     public void alchemicalCollectionPaysPlayer(IntegrationTestHelper helper) {
         ServerPlayerEntity player = mockPlayer(helper);
         try {
-            AlchemicalCollectionCollector.Collected collected = new AlchemicalCollectionCollector.Collected(player.getUUID(), BigInteger.valueOf(100), new ArrayList<>(Collections.singletonList(ItemInfo.fromItem(net.minecraft.item.Items.DIAMOND))), System.currentTimeMillis());
-            check(collected.process(), "The collected EMC wasn't handed over");
+            ItemInfo diamond = ItemInfo.fromItem(net.minecraft.item.Items.DIAMOND);
+            AlchemicalCollectionCollector.add(player.getUUID(), BigInteger.valueOf(100), new ArrayList<>(Collections.singletonList(diamond)));
             check(emc(player).longValueExact() == 100, "The player has " + emc(player) + " EMC instead of 100");
-            check(knowledge(player).hasKnowledge(ItemInfo.fromItem(net.minecraft.item.Items.DIAMOND)), "The player didn't learn diamonds");
+            check(knowledge(player).hasKnowledge(diamond), "The player didn't learn diamonds");
+            AlchemicalCollectionCollector.Collected collected = AlchemicalCollectionCollector.get(player.getUUID());
+            check(collected != null && collected.learned().contains(diamond), "Learning diamonds isn't waiting to be synced");
+            // this used to read the client config
+            collected.process();
+        } finally {
+            removePlayer(player);
+        }
+    }
+
+    // nothing waiting to sync is kept once the server stops, or it'd reach the next singleplayer world (#193)
+    @IntegrationTest("empty")
+    public void alchemicalCollectionClearsOnStop(IntegrationTestHelper helper) {
+        ServerPlayerEntity player = mockPlayer(helper);
+        try {
+            AlchemicalCollectionCollector.add(player.getUUID(), BigInteger.valueOf(100), new ArrayList<>());
+            AlchemicalCollectionCollector.clear();
+            check(AlchemicalCollectionCollector.get(player.getUUID()) == null, "The collected EMC was kept after clearing");
         } finally {
             removePlayer(player);
         }

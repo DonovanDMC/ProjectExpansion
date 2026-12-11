@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
@@ -38,6 +39,7 @@ public class Main {
         CreativeTabs.Registry.register(modEventBus);
         modEventBus.addListener(this::commonSetup);
         MinecraftForge.EVENT_BUS.addListener(this::serverTick);
+        MinecraftForge.EVENT_BUS.addListener(this::serverStopped);
         Config.register(ModLoadingContext.get());
 
         Fuel.registerAll();
@@ -48,6 +50,12 @@ public class Main {
 
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(PacketHandler::register);
+    }
+
+    // they're static, so in singleplayer they'd otherwise carry over into the next world opened
+    private void serverStopped(ServerStoppedEvent event) {
+        AlchemicalCollectionCollector.clear();
+        PowerFlowerCollector.clear();
     }
 
     private void serverTick(TickEvent.ServerTickEvent event) {

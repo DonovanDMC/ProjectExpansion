@@ -140,18 +140,32 @@ public class ItemGameTests {
         helper.succeed();
     }
 
-    // what alchemical collection picks up is handed over in batches
+    // what alchemical collection picks up is given right away, only syncing it waits (#193)
     @GameTest(template = EMPTY, batch = "emc")
     public static void alchemicalCollectionPaysPlayer(GameTestHelper helper) {
         ServerPlayer player = mockPlayer(helper);
-        AlchemicalCollectionCollector.Collected collected = new AlchemicalCollectionCollector.Collected(player.getUUID(), BigInteger.valueOf(100), new ArrayList<>(List.of(ItemInfo.fromItem(net.minecraft.world.item.Items.DIAMOND))), System.currentTimeMillis());
-        try {
-            check(collected.process(), "The collected EMC wasn't handed over");
-        } catch (RuntimeException e) {
-            throw new GameTestAssertException("Handing over the collected EMC threw " + e);
-        }
+        ItemInfo diamond = ItemInfo.fromItem(net.minecraft.world.item.Items.DIAMOND);
+        AlchemicalCollectionCollector.add(player.getUUID(), BigInteger.valueOf(100), new ArrayList<>(List.of(diamond)));
         check(emc(player).longValueExact() == 100, "The player has " + emc(player) + " EMC instead of 100");
-        check(knowledge(player).hasKnowledge(ItemInfo.fromItem(net.minecraft.world.item.Items.DIAMOND)), "The player didn't learn diamonds");
+        check(knowledge(player).hasKnowledge(diamond), "The player didn't learn diamonds");
+        AlchemicalCollectionCollector.Collected collected = AlchemicalCollectionCollector.get(player.getUUID());
+        check(collected != null && collected.learned().contains(diamond), "Learning diamonds isn't waiting to be synced");
+        try {
+            collected.process();
+        } catch (RuntimeException e) {
+            throw new GameTestAssertException("Syncing the collected EMC threw " + e);
+        }
+        removePlayer(player);
+        helper.succeed();
+    }
+
+    // nothing waiting to sync is kept once the server stops, or it'd reach the next singleplayer world (#193)
+    @GameTest(template = EMPTY, batch = "emc")
+    public static void alchemicalCollectionClearsOnStop(GameTestHelper helper) {
+        ServerPlayer player = mockPlayer(helper);
+        AlchemicalCollectionCollector.add(player.getUUID(), BigInteger.valueOf(100), new ArrayList<>());
+        AlchemicalCollectionCollector.clear();
+        check(AlchemicalCollectionCollector.get(player.getUUID()) == null, "The collected EMC was kept after clearing");
         removePlayer(player);
         helper.succeed();
     }

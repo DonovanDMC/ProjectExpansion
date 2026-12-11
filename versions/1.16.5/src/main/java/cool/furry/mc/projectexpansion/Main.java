@@ -17,6 +17,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.event.server.FMLServerStoppedEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.server.ServerLifecycleHooks;
 import org.apache.logging.log4j.LogManager;
@@ -42,6 +43,7 @@ public class Main {
         modEventBus.addGenericListener(Item.class, EventPriority.LOWEST, CreativeTabs::assignItems);
         modEventBus.addListener(this::commonSetup);
         MinecraftForge.EVENT_BUS.addListener(this::serverTick);
+        MinecraftForge.EVENT_BUS.addListener(this::serverStopped);
         Config.register(ModLoadingContext.get());
 
         Fuel.registerAll();
@@ -57,6 +59,12 @@ public class Main {
             Permissions.registerPermissionNodes();
             Features.register();
         });
+    }
+
+    // they're static, so in singleplayer they'd otherwise carry over into the next world opened
+    private void serverStopped(FMLServerStoppedEvent event) {
+        AlchemicalCollectionCollector.clear();
+        PowerFlowerCollector.clear();
     }
 
     private void serverTick(TickEvent.ServerTickEvent event) {
