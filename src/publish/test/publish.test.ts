@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
 import { draftChangelog, linkCommits, stripComments } from "../src/changelog.ts";
-import { isDevVersion, nextVersion, onlyVersionChanged, parseProperties, readSecrets, setVersion, validateVersionConfig, type Version } from "../src/config.ts";
-import { curseforgeMetadata, discordAnnouncement, githubReleaseBody, modrinthMetadata, splitMessage, type Release } from "../src/platforms.ts";
+import { DISCORD_EMOJI, isDevVersion, nextVersion, onlyVersionChanged, parseProperties, readSecrets, setVersion, validateVersionConfig, type Version } from "../src/config.ts";
+import { countComponents, countText, curseforgeMetadata, discordAnnouncement, githubReleaseBody, modrinthMetadata, type DiscordComponent, type DiscordMessage, type Release } from "../src/platforms.ts";
 import { addRelease, formatUpdates, type UpdatesJson } from "../src/updates.ts";
 
 const HASH = "0123456789abcdef0123456789abcdef01234567";
@@ -123,23 +123,37 @@ describe("platforms", () => {
         expect(body).toContain("https://modrinth.com/mod/project-expansion/version/abc");
     });
 
-    test("discord announcement lists every version", () => {
-        const text = discordAnnouncement("2.0.0", "* a", [{ minecraft: "1.20.1", published: { curseforge: 1, github: "g" } }, { minecraft: "1.21.1", published: {} }]);
-        expect(text).toContain("* **1.20.1**: [CurseForge](<https://www.curseforge.com/minecraft/mc-mods/project-expansion/files/1>) · [GitHub](<g>)");
-        expect(text).toContain("* **1.21.1**: ");
-        expect(text).toStartWith("New release **2.0.0** for **1.20.1** & **1.21.1**\n");
+    const inner = (message: DiscordMessage): Array<DiscordComponent> => (message.components[0] as { components: Array<DiscordComponent> }).components;
+
+    test("discord announcement has buttons for every version", () => {
+        const message = discordAnnouncement("2.0.0", "* a", [{ minecraft: "1.20.1", published: { curseforge: 1, github: "g" } }, { minecraft: "1.21.1", published: {} }]);
+        expect(message.flags).toBe(1 << 15);
+        const components = inner(message);
+        expect(components[0]).toEqual({ type: 10, content: "## New release 2.0.0\nFor **1.20.1** & **1.21.1**" });
+        expect(components.slice(4)).toEqual([
+            { type: 10, content: "**1.20.1**" },
+            { type: 1, components: [
+                { type: 2, style: 5, label: "CurseForge", emoji: DISCORD_EMOJI.curseforge, url: "https://www.curseforge.com/minecraft/mc-mods/project-expansion/files/1" },
+                { type: 2, style: 5, label: "GitHub", emoji: DISCORD_EMOJI.github, url: "g" },
+            ] },
+            // nothing to link, and an empty row isn't allowed
+            { type: 10, content: "**1.21.1**" },
+        ]);
     });
 
     test("discord announcement names a single version", () => {
-        expect(discordAnnouncement("2.0.0", "* a", [{ minecraft: "1.16.5", published: {} }])).toStartWith("New release **2.0.0** for **1.16.5**\n");
-        const three = discordAnnouncement("2.0.0", "* a", ["1.18.2", "1.19.2", "1.20.1"].map(minecraft => ({ minecraft, published: {} })));
-        expect(three).toStartWith("New release **2.0.0** for **1.18.2**, **1.19.2** & **1.20.1**\n");
+        expect(inner(discordAnnouncement("2.0.0", "* a", [{ minecraft: "1.16.5", published: {} }]))[0]).toEqual({ type: 10, content: "## New release 2.0.0\nFor **1.16.5**" });
     });
 
-    test("long messages split between lines", () => {
-        const parts = splitMessage(["a".repeat(6), "b".repeat(6), "c".repeat(3)].join("\n"), 10);
-        expect(parts).toEqual(["aaaaaa", "bbbbbb\nccc"]);
-        expect(splitMessage("x".repeat(25), 10)).toEqual(["x".repeat(10), "x".repeat(10), "x".repeat(5)]);
-        for (const part of splitMessage("line\n".repeat(1000))) expect(part.length).toBeLessThanOrEqual(2000);
+    test("discord announcement stays within its limits", () => {
+        const published = { curseforge: 1, modrinth: "abc", github: "g" };
+        const releases = ["1.16.5", "1.18.2", "1.19.2", "1.20.1", "1.21.1"].map(minecraft => ({ minecraft, published }));
+        const long = Array.from({ length: 200 }, (_, i) => `* Change number ${i}`).join("\n");
+        const message = discordAnnouncement("2.0.0", long, releases);
+        expect(countComponents(message.components)).toBeLessThanOrEqual(40);
+        expect(countText(message.components)).toBeLessThanOrEqual(4000);
+        const changelog = (inner(message)[2] as { content: string }).content;
+        expect(changelog).toStartWith("### Changelog\n* Change number 0\n");
+        expect(changelog).toMatch(/\n-# …and \d+ more, see the \[full changelog\]\(<g>\)$/);
     });
 });

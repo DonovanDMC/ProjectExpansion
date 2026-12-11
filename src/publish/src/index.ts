@@ -254,7 +254,7 @@ for (const [i, release] of releases.entries()) {
 if (platforms.includes("discord")) {
     const announcement = discordAnnouncement(modVersion, changelog, results);
     if (dryRun) {
-        console.log(`\ndiscord:\n${announcement}`);
+        console.log("\ndiscord:", JSON.stringify(announcement, null, 2));
     } else {
         await announceDiscord(announcement, secrets!.discordWebhook, secrets!.discordToken).catch((err: unknown) => fail(`the uploads worked but discord failed: ${(err as Error).message}`));
         console.log("Announced on Discord");

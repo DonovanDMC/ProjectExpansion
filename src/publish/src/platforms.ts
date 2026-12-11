@@ -1,6 +1,6 @@
 import { basename } from "node:path";
 
-import { links, PROJECT, type CurseForgeDependency, type ModrinthDependency, type ReleaseType, type Version } from "./config.ts";
+import { DISCORD_EMOJI, links, PROJECT, type CurseForgeDependency, type ModrinthDependency, type ReleaseType, type Version } from "./config.ts";
 
 export interface Release {
     // markdown with linked commits, for CurseForge, Modrinth and Discord
@@ -150,60 +150,92 @@ export async function createGitHubRelease(release: Release, published: Published
     return created.html_url;
 }
 
-export function discordAnnouncement(modVersion: string, changelog: string, releases: Array<PublishedVersion>): string {
-    const downloads = releases.map(({ minecraft, published }) => {
-        const found = [
-            published.curseforge === undefined ? null : `[CurseForge](<${links.curseforgeFile(published.curseforge)}>)`,
-            published.modrinth === undefined ? null : `[Modrinth](<${links.modrinthVersion(published.modrinth)}>)`,
-            published.github === undefined ? null : `[GitHub](<${published.github}>)`,
-        ].filter(link => link !== null);
-        return `* **${minecraft}**: ${found.join(" · ")}`;
-    });
+// components v2, https://discord.com/developers/docs/components/reference
+export type DiscordComponent
+    = | { components: Array<DiscordComponent>; type: 1 }
+        | { emoji?: { id: string; name: string }; label: string; style: 5; type: 2; url: string }
+        | { content: string; type: 10 }
+        | { type: 14 }
+        | { components: Array<DiscordComponent>; type: 17 };
+
+export interface DiscordMessage {
+    allowed_mentions: { parse: [] };
+    components: Array<DiscordComponent>;
+    flags: number;
+}
+
+// discord's limits for a components v2 message, nested components count too
+const DISCORD_MAX_COMPONENTS = 40;
+const DISCORD_MAX_TEXT = 4000;
+const IS_COMPONENTS_V2 = 1 << 15;
+
+export function countComponents(components: Array<DiscordComponent>): number {
+    return components.reduce((total, c) => total + 1 + ("components" in c ? countComponents(c.components) : 0), 0);
+}
+
+export function countText(components: Array<DiscordComponent>): number {
+    return components.reduce((total, c) => total + (c.type === 10 ? c.content.length : "components" in c ? countText(c.components) : 0), 0);
+}
+
+// cuts the changelog short if it would go over the text limit, the rest is on github
+function fitChangelog(changelog: string, room: number, more: (count: number) => string): string {
+    if (changelog.length <= room) return changelog;
+    const lines = changelog.split("\n");
+    for (let kept = lines.length - 1; kept >= 0; kept--) {
+        const text = [...lines.slice(0, kept), more(lines.length - kept)].join("\n");
+        if (text.length <= room) return text;
+    }
+    return "";
+}
+
+export function discordAnnouncement(modVersion: string, changelog: string, releases: Array<PublishedVersion>): DiscordMessage {
     // "**1.18.2**, **1.19.2** & **1.20.1**"
     const names = releases.map(({ minecraft }) => `**${minecraft}**`);
     const versions = names.length > 1 ? `${names.slice(0, -1).join(", ")} & ${names.at(-1)}` : names.join("");
-    return [`New release **${modVersion}** for ${versions}`, "", "Changelog:", changelog, "", "Downloads:", ...downloads].join("\n");
+    const heading = `## New release ${modVersion}\nFor ${versions}`;
+
+    const downloads = releases.flatMap(({ minecraft, published }): Array<DiscordComponent> => {
+        const buttons: Array<DiscordComponent> = [];
+        if (published.curseforge !== undefined) buttons.push({ type: 2, style: 5, label: "CurseForge", emoji: DISCORD_EMOJI.curseforge, url: links.curseforgeFile(published.curseforge) });
+        if (published.modrinth !== undefined) buttons.push({ type: 2, style: 5, label: "Modrinth", emoji: DISCORD_EMOJI.modrinth, url: links.modrinthVersion(published.modrinth) });
+        if (published.github !== undefined) buttons.push({ type: 2, style: 5, label: "GitHub", emoji: DISCORD_EMOJI.github, url: published.github });
+        const name: DiscordComponent = { type: 10, content: `**${minecraft}**` };
+        return buttons.length === 0 ? [name] : [name, { type: 1, components: buttons }];
+    });
+
+    const first = releases[0];
+    const fullChangelog = first === undefined ? null : first.published.github ?? links.githubRelease(`${first.minecraft}-${modVersion}`);
+    const more = (count: number): string => `-# …and ${count} more${fullChangelog === null ? "" : `, see the [full changelog](<${fullChangelog}>)`}`;
+    const changelogTitle = "### Changelog\n";
+    const room = DISCORD_MAX_TEXT - heading.length - changelogTitle.length - countText(downloads);
+    const components: Array<DiscordComponent> = [{
+        type: 17,
+        components: [
+            { type: 10, content: heading },
+            { type: 14 },
+            { type: 10, content: changelogTitle + fitChangelog(changelog, room, more) },
+            { type: 14 },
+            ...downloads,
+        ],
+    }];
+    // a lot more versions would need another layout, failing here at least shows up on a dry run
+    const count = countComponents(components);
+    if (count > DISCORD_MAX_COMPONENTS) throw new Error(`the discord announcement has ${count} components, discord allows ${DISCORD_MAX_COMPONENTS}`);
+    return { allowed_mentions: { parse: [] }, components, flags: IS_COMPONENTS_V2 };
 }
 
-// discord messages are capped at 2000 characters, split between lines where possible
-export function splitMessage(content: string, max = 2000): Array<string> {
-    const messages: Array<string> = [];
-    let current = "";
-    for (let line of content.split("\n")) {
-        while (line.length > max) {
-            if (current !== "") {
-                messages.push(current);
-                current = "";
-            }
-            messages.push(line.slice(0, max));
-            line = line.slice(max);
-        }
-        const next = current === "" ? line : `${current}\n${line}`;
-        if (next.length > max) {
-            messages.push(current);
-            current = line;
-        } else {
-            current = next;
-        }
-    }
-    if (current !== "") messages.push(current);
-    return messages;
-}
-
-export async function announceDiscord(content: string, webhook: string, botToken?: string): Promise<void> {
-    for (const message of splitMessage(content)) {
-        const res = await check(await fetch(`${webhook}?wait=true`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            // no pings, no embeds
-            body: JSON.stringify({ content: message, allowed_mentions: { parse: [] }, flags: 1 << 2 }),
-        }), "discord");
-        if (botToken === undefined) continue;
-        // publishes it to servers following the announcement channel
-        const { channel_id, id } = await res.json() as { channel_id: string; id: string };
-        await check(await fetch(`https://discord.com/api/v10/channels/${channel_id}/messages/${id}/crosspost`, {
-            method: "POST",
-            headers: { Authorization: `Bot ${botToken}` },
-        }), "discord crosspost");
-    }
+export async function announceDiscord(message: DiscordMessage, webhook: string, botToken?: string): Promise<void> {
+    // webhooks that don't belong to an app only take (link button) components with with_components
+    const res = await check(await fetch(`${webhook}?wait=true&with_components=true`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(message),
+    }), "discord");
+    if (botToken === undefined) return;
+    // publishes it to servers following the announcement channel
+    const { channel_id, id } = await res.json() as { channel_id: string; id: string };
+    await check(await fetch(`https://discord.com/api/v10/channels/${channel_id}/messages/${id}/crosspost`, {
+        method: "POST",
+        headers: { Authorization: `Bot ${botToken}` },
+    }), "discord crosspost");
 }

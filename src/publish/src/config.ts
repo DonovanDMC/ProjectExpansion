@@ -42,6 +42,13 @@ export const PROJECT = {
     modrinth: { id: "a7yNQPzW", slug: "project-expansion" },
 } as const;
 
+// custom emoji for the discord announcement's download buttons
+export const DISCORD_EMOJI = {
+    curseforge: { id: "1580922483962552350", name: "curseforge" },
+    modrinth: { id: "1580922506917838858", name: "modrinth" },
+    github: { id: "1580922494888583253", name: "github" },
+} as const;
+
 const REPO = `https://github.com/${PROJECT.github.owner}/${PROJECT.github.repo}`;
 export const links = {
     commit: (hash: string): string => `${REPO}/commit/${hash}`,
