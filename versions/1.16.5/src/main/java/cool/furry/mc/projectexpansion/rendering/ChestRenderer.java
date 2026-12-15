@@ -6,7 +6,6 @@ import cool.furry.mc.projectexpansion.Main;
 import cool.furry.mc.projectexpansion.block.BlockAdvancedAlchemicalChest;
 import cool.furry.mc.projectexpansion.block.BlockCondenserMK3;
 import cool.furry.mc.projectexpansion.util.IChestLike;
-import moze_intel.projecte.PECore;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.renderer.IRenderTypeBuffer;
@@ -76,7 +75,7 @@ public class ChestRenderer <BE extends TileEntity & IChestLike> extends TileEnti
 			return Main.rl(String.format("textures/block/advanced_alchemical_chest/%s.png", chest.getColor().getName()));
 		}
 		if (block instanceof BlockCondenserMK3) {
-			return PECore.rl("textures/block/condenser_mk1.png");
+			return Main.rl("textures/block/condenser_mk3.png");
 		}
 		return null;
 	}

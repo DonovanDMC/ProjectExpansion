@@ -7,7 +7,6 @@ import cool.furry.mc.projectexpansion.Main;
 import cool.furry.mc.projectexpansion.block.BlockAdvancedAlchemicalChest;
 import cool.furry.mc.projectexpansion.block.BlockCondenserMK3;
 import cool.furry.mc.projectexpansion.util.IChestLike;
-import moze_intel.projecte.PECore;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -66,7 +65,7 @@ public class ChestRenderer <BE extends BlockEntity & IChestLike> implements Bloc
 	private @Nullable ResourceLocation getTexture(Block block) {
 		return switch (block) {
 			case BlockAdvancedAlchemicalChest chest -> Main.rl(String.format("textures/block/advanced_alchemical_chest/%s.png", chest.getColor().getName()));
-			case BlockCondenserMK3 ignored -> PECore.rl("textures/block/condenser_mk1.png");
+			case BlockCondenserMK3 ignored -> Main.rl("textures/block/condenser_mk3.png");
 			default -> null;
 		};
 	}
