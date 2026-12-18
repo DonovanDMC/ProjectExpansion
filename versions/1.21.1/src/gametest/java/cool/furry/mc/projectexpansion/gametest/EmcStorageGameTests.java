@@ -1,5 +1,7 @@
 package cool.furry.mc.projectexpansion.gametest;
 
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import cool.furry.mc.projectexpansion.Main;
 import cool.furry.mc.projectexpansion.block.BlockEmcStorage;
 import cool.furry.mc.projectexpansion.block.entity.BlockEntityEmcStorage;
@@ -14,9 +16,11 @@ import cool.furry.mc.projectexpansion.util.Matter;
 import cool.furry.mc.projectexpansion.util.storage.EmcStorageTier;
 import cool.furry.mc.projectexpansion.util.storage.StorageSide;
 import moze_intel.projecte.api.capabilities.block_entity.IEmcStorage;
+import net.minecraft.commands.arguments.item.ItemParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,6 +42,7 @@ import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static cool.furry.mc.projectexpansion.gametest.GameTestUtil.EMPTY;
@@ -215,6 +220,25 @@ public class EmcStorageGameTests {
         ItemStack result = recipe.assemble(input, helper.getLevel().registryAccess());
         check(result.is(Items.EMC_STORAGE.get(EmcStorageTier.IMPROVED).get()), "The recipe made " + result);
         check(BigInteger.valueOf(54_321).equals(result.get(DataComponentTypes.STORED_EMC.get())), "The improved storage has " + result.get(DataComponentTypes.STORED_EMC.get()) + " EMC instead of 54321");
+        helper.succeed();
+    }
+
+    // a stored_emc that isn't a number fails to parse instead of crashing (#196)
+    @GameTest(template = EMPTY)
+    public static void invalidStoredEmcFailsToParse(GameTestHelper helper) {
+        ItemParser parser = new ItemParser(helper.getLevel().registryAccess());
+        try {
+            parser.parse(new StringReader("stone[projectexpansion:stored_emc=\"abc\"]"));
+            throw new GameTestAssertException("A stored_emc of \"abc\" was accepted");
+        } catch (CommandSyntaxException ignored) {
+        }
+        try {
+            ItemParser.ItemResult result = parser.parse(new StringReader("stone[projectexpansion:stored_emc=\"123\"]"));
+            Optional<? extends BigInteger> stored = result.components().get(DataComponentTypes.STORED_EMC.get());
+            check(stored != null && stored.isPresent() && stored.get().equals(BigInteger.valueOf(123)), "A stored_emc of \"123\" parsed as " + stored);
+        } catch (CommandSyntaxException e) {
+            throw new GameTestAssertException("A stored_emc of \"123\" failed to parse: " + e.getMessage());
+        }
         helper.succeed();
     }
 

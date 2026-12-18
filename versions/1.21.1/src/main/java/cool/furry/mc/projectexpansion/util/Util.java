@@ -1,6 +1,7 @@
 package cool.furry.mc.projectexpansion.util;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import cool.furry.mc.projectexpansion.Main;
 import cool.furry.mc.projectexpansion.config.Config;
 import cool.furry.mc.projectexpansion.registries.Blocks;
@@ -77,7 +78,15 @@ public class Util {
     // this package to import both is really annoying
     public static final UUID DUMMY_UUID = new UUID(0L, 0L);
     public static final TagKey<Block> EMPTY_TAG = TagKey.create(Registries.BLOCK, Main.rl("empty"));
-    public static final Codec<BigInteger> BIG_INTEGER_CODEC = Codec.STRING.xmap(val -> val.isEmpty() ? BigInteger.ZERO : new BigInteger(val), BigInteger::toString);
+    // errors instead of throwing, so a bad value in a command or save fails to parse instead of crashing
+    public static final Codec<BigInteger> BIG_INTEGER_CODEC = Codec.STRING.comapFlatMap(val -> {
+        if (val.isEmpty()) return DataResult.success(BigInteger.ZERO);
+        try {
+            return DataResult.success(new BigInteger(val));
+        } catch (NumberFormatException e) {
+            return DataResult.error(() -> "Not a valid number: " + val);
+        }
+    }, BigInteger::toString);
     public static final StreamCodec<ByteBuf, BigInteger> BIG_INTEGER_STREAM_CODEC = ByteBufCodecs.STRING_UTF8.map(val -> val.isEmpty() ? BigInteger.ZERO : new BigInteger(val), BigInteger::toString);
     public static final Codec<Player> PLAYER_CODEC = UUIDUtil.CODEC.xmap(Util::getPlayer, Player::getUUID);
     public static final StreamCodec<ByteBuf, Player> PLAYER_STREAM_CODEC = UUIDUtil.STREAM_CODEC.map(Util::getPlayer, Player::getUUID);
